@@ -31,7 +31,7 @@
 
 `default_nettype none
 
-module tt_um_shlok_cordic_ro (
+module tt_um_shlokk7_cordic_ro (
     input  wire [7:0] ui_in,    // Dedicated inputs
     output wire [7:0] uo_out,   // Dedicated outputs
     input  wire [7:0] uio_in,   // IOs: Input path
