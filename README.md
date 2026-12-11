@@ -1,42 +1,64 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
 
-# Tiny Tapeout Verilog Project Template
+# CORDIC sin/cos + ring oscillator meter (Tiny Tapeout, 1 tile)
 
-- [Read the documentation for project](docs/info.md)
+**This copy is set up for the GlobalFoundries GF180 process: shuttles whose names start with `ttgf`.**
 
-## What is Tiny Tapeout?
+Two small designs that share one Tiny Tapeout tile:
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+1. **CORDIC calculator**: angle in, sine and cosine out, using only shifts and adds.
+2. **Ring oscillator meter**: measures how fast the gates on your actual chip switch.
 
-To learn more and get started, visit https://tinytapeout.com.
+Pinout and usage: [docs/info.md](docs/info.md).
 
-## Set up your Verilog project
+## Files, in the order to read them
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
+| File | What it is |
+|---|---|
+| `src/sync_rise.v` | Turns a start pin into a clean one-clock pulse. The smallest file; start here. |
+| `src/cordic.v` | The sine/cosine calculator. |
+| `src/ring_osc.v` | One ring oscillator, built from hand-placed gates. |
+| `src/ring_cells.v` | The NAND and inverter cells of this chip process. The only file that differs between processes. |
+| `src/ro_meter.v` | Runs a ring for a fixed time and counts its oscillations. |
+| `src/project.v` | Top level. Connects everything to the Tiny Tapeout pins. |
+| `test/test.py` | cocotb tests, including a bit-exact Python model of the CORDIC. |
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
+## Running the tests on your computer
 
-## Enable GitHub actions to build the results page
+You need Icarus Verilog and Python 3.
 
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
+```sh
+sudo apt install iverilog      # or: brew install icarus-verilog
+pip install -r test/requirements.txt
+cd test
+make
+```
+
+You should see `TESTS=6 PASS=6 FAIL=0`. To look at the waveforms, open `test/tb.fst` in GTKWave or Surfer.
+
+What the tests check:
+
+- All 256 angles match the Python model bit for bit. Each result is also within 1 step of the true sin/cos (worst case 0.945 steps).
+- `done` timing, and that results stay valid until the next start.
+- Both rings give the expected counts, and the gate delay worked out from them matches the 50 ps used by the simulation model.
+- The overflow flag sets when the count passes 65535 and clears on the next measurement.
+
+The gate-level test (run automatically after hardening) skips the two ring tests. The real gate models have no delays, so a running ring would hang the simulator.
+
+## Size
+
+Yosys synthesis with the GlobalFoundries GF180 cell library gives about 20,900 µm² of cell area. That is about **38% of the 340 × 160 µm tile**, comfortably below the flow's 60% placement density target. The GitHub "gds" action reports the real figure after place-and-route.
+
+## Before you submit
+
+- [ ] Rename the top module to include your GitHub username, e.g. `tt_um_<username>_cordic_ro`. Change it in `src/project.v`, `info.yaml` (`top_module`) and `test/tb.v`.
+- [ ] Make sure you are submitting to a `ttgf...` shuttle. For a different process, use the matching version of this project; only `src/ring_cells.v` and the template files differ.
+- [ ] Push to GitHub and check that the **gds**, **test** and **docs** actions all pass.
+- [ ] In the gds action's cell usage report, check there are at least 90 `gf180mcu_fd_sc_mcu7t5v0__inv_1` and 2 `gf180mcu_fd_sc_mcu7t5v0__nand2_1` cells. That confirms the ring oscillators were kept and not optimised away.
+- [ ] Optionally add your Discord name to `info.yaml`.
 
 ## Resources
 
-- [FAQ](https://tinytapeout.com/faq/)
+- [Tiny Tapeout FAQ](https://tinytapeout.com/faq/)
 - [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
 - [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
-
-## What next?
-
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
