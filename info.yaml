@@ -2,7 +2,7 @@
 project:
   title:        "CORDIC sin/cos + ring oscillator meter"      # Project title
   author:       "Shlok Nagori"      # Your name
-  discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
+  discord:      "shlok6157"      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
   description:  "Calculates sine and cosine with CORDIC, and measures on-chip gate speed with ring oscillators"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     50000000       # Clock frequency in Hz (or 0 if not applicable)
